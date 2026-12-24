@@ -1,3 +1,4 @@
+import csv
 import json
 
 import boto3
@@ -69,6 +70,26 @@ def scan_bucket(name):
     return result
 
 
+def save_json(report, filename="report.json"):
+    """Save the scan results as a JSON file."""
+    with open(filename, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
+
+
+def save_csv(report, filename="report.csv"):
+    """Save the scan results as a CSV file (opens in Excel)."""
+    columns = ["bucket", "versioning", "block_public_access",
+               "encryption", "public_policy", "problems"]
+
+    with open(filename, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=columns)
+        writer.writeheader()
+        for row in report:
+            row_copy = dict(row)
+            row_copy["problems"] = "; ".join(row["problems"]) or "none"
+            writer.writerow(row_copy)
+
+
 def main():
     buckets = s3.list_buckets()["Buckets"]
     print(f"Scanning {len(buckets)} buckets...\n")
@@ -81,10 +102,9 @@ def main():
         print(f"🪣 {result['bucket']}: {status}")
         report.append(result)
 
-    with open("report.json", "w") as f:
-        json.dump(report, f, indent=2)
-
-    print("\nReport saved to report.json")
+    save_json(report)
+    save_csv(report)
+    print("\nReports saved: report.json and report.csv")
 
 
 if __name__ == "__main__":

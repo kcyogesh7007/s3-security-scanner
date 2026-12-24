@@ -19,10 +19,30 @@ Scanning 2 buckets...
 🪣 example-logs-bucket: ❌ versioning off, Block Public Access off
 🪣 example-app-bucket: ✅ OK
 
-Report saved to report.json
+Reports saved: report.json and report.csv
 ```
 
-The scan also writes a `report.json` file with the full results for each bucket.
+### Reports
+
+The scan writes two files:
+
+- **`report.json`**: full results for each bucket, easy to feed into other tools
+- **`report.csv`**: one row per bucket, opens directly in Excel
+
+Example `report.csv`:
+
+| bucket              | versioning | block_public_access | encryption | public_policy | problems                                |
+| ------------------- | ---------- | ------------------- | ---------- | ------------- | --------------------------------------- |
+| example-app-bucket  | True       | True                | AES256     | False         | none                                    |
+| example-logs-bucket | False      | False               | AES256     | False         | versioning off; Block Public Access off |
+
+## Finding: secure defaults, with one gap
+
+Testing a brand-new bucket with default settings showed:
+
+- ✅ Block Public Access is **on** by default
+- ✅ SSE-S3 encryption is **on** by default
+- ❌ Versioning is **off** by default, so it must be enabled manually
 
 ## Requirements
 
@@ -50,38 +70,6 @@ python scanner.py
 
 ## Security design
 
-- **Read-only:** the scanner only calls `List` and `Get` APIs. It never changes buckets.
+- **Read-only:** the scanner only calls `List` and `Get` APIs. It never changes buckets, so it is safe to run on any account.
 - **No long-term access keys:** it uses temporary credentials from `aws login`.
-- **No sensitive output in Git:** `report.json` is excluded by `.gitignore`, because it contains real bucket names.
-
-### Minimum IAM permissions
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": [
-        "s3:ListAllMyBuckets",
-        "s3:GetBucketVersioning",
-        "s3:GetBucketPublicAccessBlock",
-        "s3:GetEncryptionConfiguration",
-        "s3:GetBucketPolicyStatus"
-      ],
-      "Resource": "*"
-    }
-  ]
-}
-```
-
-## Planned improvements
-
-- [ ] Check S3 server access logging
-- [ ] Check for bucket ACLs that grant public access
-- [ ] Export a CSV report
-- [ ] Run on a schedule with AWS Lambda + EventBridge and alert through SNS
-
-## Author
-
-Yogesh KC, learning cloud security on AWS.
+- **Careful error handling:** it catches only the errors it expects (such as a bucket with no Block Public Access
