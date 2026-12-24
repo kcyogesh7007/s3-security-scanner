@@ -99,7 +99,7 @@ def main():
         result = scan_bucket(bucket["Name"])
         problems = result["problems"]
         status = "✅ OK" if not problems else "❌ " + ", ".join(problems)
-        print(f"🪣 {result['bucket']}: {status}")
+        print(f"- {result['bucket']}: {status}")
         report.append(result)
 
     save_json(report)
